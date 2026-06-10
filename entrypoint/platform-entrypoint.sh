@@ -21,6 +21,13 @@ export PORT="${PORT:-${PGPORT:-5432}}"
 export USER="${USER:-${PGUSER:-odoo}}"
 export PASSWORD="${PASSWORD:-${PGPASSWORD:-odoo}}"
 
+# Re-export under libpq's names so the `odoo` process (psycopg2) connects to the
+# resolved DB. Stock Odoo does not read HOST/USER/PASSWORD itself — that
+# translation lived in the base image's entrypoint, which this script replaces —
+# so without these odoo falls back to the local Unix socket (and reports
+# `database: default@default:default`).
+export PGHOST="${HOST}" PGPORT="${PORT}" PGUSER="${USER}" PGPASSWORD="${PASSWORD}"
+
 # --- Instance parameters (see docs/image-contract.md) ---------------------
 ODOO_DATABASE="${ODOO_DATABASE:-odoo}"
 ODOO_MODULES="${ODOO_MODULES:-}"
