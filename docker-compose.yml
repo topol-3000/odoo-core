@@ -1,0 +1,53 @@
+# Local single-instance smoke test for the odoo-core image.
+#
+# This is NOT how production runs — in production the provisioner's
+# CoolifyAdapter creates one Coolify docker-image application (this image) plus
+# one Coolify-managed Postgres per customer. This compose file just exercises
+# the same image + env contract on your machine.
+#
+#   make smoke        # build, start, wait for /web/health
+#   make smoke-down   # tear down + drop volumes
+#
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      POSTGRES_DB: ${ODOO_DATABASE:-odoo}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-odoo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  odoo:
+    build:
+      context: .
+      args:
+        ODOO_VERSION: ${ODOO_VERSION:-17}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # --- DB connection (Odoo native env names) ---
+      HOST: db
+      PORT: "5432"
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:-odoo}
+      # --- Image contract (see docs/image-contract.md) ---
+      ODOO_DATABASE: ${ODOO_DATABASE:-odoo}
+      ODOO_MODULES: ${ODOO_MODULES:-crm,sale,project}
+      ODOO_ADMIN_EMAIL: ${ODOO_ADMIN_EMAIL:-admin@example.com}
+      ODOO_ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD:-change-me-locally}
+      ODOO_SEAT_CAP: ${ODOO_SEAT_CAP:-5}
+    ports:
+      - "8069:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+
+volumes:
+  db-data:
+  odoo-data:

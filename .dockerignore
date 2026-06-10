@@ -1,0 +1,12 @@
+.git
+.github
+docs
+tests
+docker-compose.yml
+.env
+.env.example
+Makefile
+README.md
+CLAUDE.md
+**/__pycache__
+**/*.pyc
